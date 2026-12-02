@@ -35,6 +35,12 @@ MDK MapView 是一个 Windows 批处理脚本，用于读取 Keil MDK 的 Arm �
 
 脚本接受 `.uvprojx` 和 `.uvproj` 工程文件。工程模式按目标的 `OutputName` 和 `ListingPath` 查找 MAP，也会读取同名 `.uvoptx` 或 `.uvopt` 中的目标设置。第二个参数用于匹配目标，最终解析的数据来自 `.map`。遇到目标无法唯一确定或使用了自定义 MAP 路径时，可直接传入 MAP 文件。
 
+在命令末尾加 `-s` 可隐藏逐 `.o` 文件明细，保留 `Image ROM`、`Image RAM` 总量和内存区域占用表。
+
+```bat
+.\mdk-mapview.bat ".\Listings\Project.map" -s
+```
+
 ## 在 Keil 构建后自动显示
 
 1. 将 `mdk-mapview.bat` 放到工程文件所在目录。
@@ -44,6 +50,8 @@ MDK MapView 是一个 Windows 批处理脚本，用于读取 Keil MDK 的 Arm �
    ```bat
    .\mdk-mapview.bat "#P" "#L"
    ```
+
+   隐藏逐 `.o` 文件明细时，使用 `.\mdk-mapview.bat "#P" "#L" -s`。
 
 4. 执行一次 **Rebuild**，成功后在 **Build Output** 查看报告。µVision 会把 `#P` 替换为当前工程文件的完整路径，把 `#L` 替换为链接器输出文件的完整路径。 [µVision 参数说明](https://www.keil.com/support/man/docs/uv4cl/uv4cl_ut_keysequence.htm)
 

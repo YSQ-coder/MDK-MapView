@@ -35,6 +35,12 @@ Run these commands in Command Prompt from the directory containing the batch fil
 
 The script accepts `.uvprojx` and `.uvproj` project files. It uses the target's `OutputName` and `ListingPath` to locate the MAP file and checks the corresponding `.uvoptx` or `.uvopt` file for target settings. The optional linker output path helps select the target. If the target is ambiguous or the MAP file uses a custom path, pass the MAP path directly.
 
+Add `-s` at the end of the command to hide the per-object breakdown. The `Image ROM` and `Image RAM` totals and the memory region table are still shown.
+
+```bat
+.\mdk-mapview.bat ".\Listings\Project.map" -s
+```
+
 ## Run after a Keil build
 
 1. Place `mdk-mapview.bat` in the same directory as the Keil project file.
@@ -44,6 +50,8 @@ The script accepts `.uvprojx` and `.uvproj` project files. It uses the target's 
    ```bat
    .\mdk-mapview.bat "#P" "#L"
    ```
+
+   To hide the per-object breakdown, use `.\mdk-mapview.bat "#P" "#L" -s`.
 
 4. Select **Rebuild** and look for the report in **Build Output**. µVision expands `#P` to the full project file path and `#L` to the full linker output path. [µVision parameter reference](https://www.keil.com/support/man/docs/uv4cl/uv4cl_ut_keysequence.htm)
 

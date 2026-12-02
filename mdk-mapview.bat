@@ -3,13 +3,14 @@ setlocal DisableDelayedExpansion
 set "KBV_SCRIPT=%~f0"
 set "KBV_INPUT=%~1"
 set "KBV_LINKER_OUTPUT=%~2"
+set "KBV_OPTION=%~3"
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -Command "$source = [IO.File]::ReadAllText($env:KBV_SCRIPT); $body = [regex]::Split($source, '(?m)^# BEGIN POWERSHELL\r?$', 2)[1]; & ([scriptblock]::Create($body))"
 exit /b %errorlevel%
 
 # BEGIN POWERSHELL
 $ErrorActionPreference = 'Stop'
 
-# Usage: mdk-mapview.bat [project.uvprojx [linker-output] | image.map]
+# Usage: mdk-mapview.bat [project.uvprojx [linker-output] | image.map] [-s]
 # In Keil After Build/Rebuild: .\mdk-mapview.bat "#P" "#L"
 function Get-ProjectMap($projectPath, $linkerOutput) {
     $project = New-Object System.Xml.XmlDocument
@@ -100,6 +101,18 @@ function Write-Region($region, $rowFormat) {
 
 try {
     $inputPath = $env:KBV_INPUT
+    $linkerOutput = $env:KBV_LINKER_OUTPUT
+    $hideObjects = $env:KBV_OPTION -eq '-s'
+    if (-not $env:KBV_OPTION) {
+        if ($linkerOutput -eq '-s') {
+            $hideObjects = $true
+            $linkerOutput = $null
+        } elseif (-not $linkerOutput -and $inputPath -eq '-s') {
+            $hideObjects = $true
+            $inputPath = $null
+        }
+    }
+
     if (-not $inputPath) {
         $projects = @(Get-ChildItem -LiteralPath (Get-Location).Path -File | Where-Object {
             $_.Extension -in '.uvprojx', '.uvproj'
@@ -111,8 +124,8 @@ try {
     }
     $inputPath = [IO.Path]::GetFullPath($inputPath)
     switch ([IO.Path]::GetExtension($inputPath)) {
-        '.uvprojx' { $mapPath = Get-ProjectMap $inputPath $env:KBV_LINKER_OUTPUT }
-        '.uvproj'  { $mapPath = Get-ProjectMap $inputPath $env:KBV_LINKER_OUTPUT }
+        '.uvprojx' { $mapPath = Get-ProjectMap $inputPath $linkerOutput }
+        '.uvproj'  { $mapPath = Get-ProjectMap $inputPath $linkerOutput }
         '.map'     { $mapPath = $inputPath }
         default    { throw 'Expected a Keil .uvprojx, .uvproj or armlink .map file.' }
     }
@@ -152,14 +165,16 @@ try {
     ''
     "[Keil memory report] $mapPath"
     ''
-    if ($objects.Count) {
-        '{0,10} {1,10} {2}' -f 'ROM (B)', 'RAM (B)', 'Object'
-        $objects
-    } else {
-        '[Note] No nonzero object sizes found. Check Size Info and LTO settings.'
+    if (-not $hideObjects) {
+        if ($objects.Count) {
+            '{0,10} {1,10} {2}' -f 'ROM (B)', 'RAM (B)', 'Object'
+            $objects
+        } else {
+            '[Note] No nonzero object sizes found. Check Size Info and LTO settings.'
+        }
+        ''
     }
 
-    ''
     if ($totals.ContainsKey('ROM')) { 'Image ROM (Code + RO + RW): {0} B' -f $totals.ROM }
     if ($totals.ContainsKey('RW'))  { 'Image RAM (RW + ZI):       {0} B' -f $totals.RW }
     if ($totals.Count -lt 2) { '[Note] Image totals are incomplete. Enable Size Info in Keil.' }
